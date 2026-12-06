@@ -1,10 +1,16 @@
+import os
+
 import fitz
 
+_MAC_FONTS = "/System/Library/Fonts/Supplemental"
+_WIN_FONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+
+# Candidate font files per font name; the first one that exists is used.
 _SYSTEM_FONTS = {
-    "arial,bold,italic": "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
-    "arial,italic":      "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
-    "arial,bold":        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-    "arial":             "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "arial,bold,italic": (os.path.join(_MAC_FONTS, "Arial Bold Italic.ttf"), os.path.join(_WIN_FONTS, "arialbi.ttf")),
+    "arial,italic":      (os.path.join(_MAC_FONTS, "Arial Italic.ttf"),      os.path.join(_WIN_FONTS, "ariali.ttf")),
+    "arial,bold":        (os.path.join(_MAC_FONTS, "Arial Bold.ttf"),        os.path.join(_WIN_FONTS, "arialbd.ttf")),
+    "arial":             (os.path.join(_MAC_FONTS, "Arial.ttf"),             os.path.join(_WIN_FONTS, "arial.ttf")),
 }
 
 _BASE14_FALLBACK = {
@@ -28,12 +34,13 @@ def _resolve_font(font_name: str):
         return _font_cache[key]
 
     # Try system font lookup first (exact match then prefix match)
-    path = _SYSTEM_FONTS.get(key)
-    if path is None:
-        for k, p in _SYSTEM_FONTS.items():
+    candidates = _SYSTEM_FONTS.get(key)
+    if candidates is None:
+        for k, c in _SYSTEM_FONTS.items():
             if key.startswith(k) or k.startswith(key):
-                path = p
+                candidates = c
                 break
+    path = next((p for p in candidates or () if os.path.isfile(p)), None)
 
     if path:
         result = (None, path, None)
